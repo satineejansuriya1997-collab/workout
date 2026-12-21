@@ -340,6 +340,7 @@ document.addEventListener('input', e => {
   if (t.dataset.f && L) { L.ex[t.closest('.card').dataset.i].sets[t.closest('.set').dataset.j][t.dataset.f] = t.value; keepL(); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'goal') setS({ goals: { ...set().goals, [gk()]: +e.target.value / 100 } }); if (e.target.id === 'restore' && e.target.files[0]) restore(e.target.files[0]); if (e.target.id === 'pic' && e.target.files[0]) scan(e.target.files[0]); });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 addEventListener('hashchange', () => go(location.hash.slice(1)));
 setLang(set().lang); restLen = set().rest; go(location.hash.slice(1) || 'home'); connect();
 // first visit: ask once, after saved settings have had time to arrive
