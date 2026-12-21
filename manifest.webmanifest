@@ -1,0 +1,29 @@
+{
+ "name": "My Workout",
+ "short_name": "My Workout",
+ "description": "แอปออกกำลังกายสำหรับปั้นหุ่นที่คุณเลือก",
+ "lang": "th",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f4f1f7",
+ "theme_color": "#d9cff8",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
