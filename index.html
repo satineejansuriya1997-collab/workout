@@ -51,6 +51,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;heigh
 .mb{display:grid;grid-template-columns:6.1em 1fr 4.2em;gap:12px;align-items:center;width:100%;min-height:46px;text-align:left;font-weight:600;font-size:15px}.mb .t{height:14px;border-radius:9px;background:light-dark(#e3dbf4,#353042);overflow:hidden}.mb .t i{display:block;height:100%;border-radius:9px;background:var(--vio);transform-origin:left;animation:grow .6s var(--ease)}.mb span:last-child{text-align:right;font-weight:500;color:var(--mut)}
 @keyframes grow{from{transform:scaleX(0)}}@keyframes rise{from{transform:scaleY(0)}}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;height:128px;text-align:center;font-size:13px;color:var(--mut)}.days div{display:grid;grid-template-rows:1fr auto;gap:5px}.days .c{background:light-dark(#e9e2f7,#2b2738);border-radius:99px;display:flex;align-items:flex-end;overflow:hidden}.days .c i{display:block;width:100%;border-radius:99px;background:#a699c6;color:#1a1822;font:600 13px/26px Anuphan,system-ui;transform-origin:bottom;animation:rise .6s var(--ease)}.days .now .c i{background:var(--vio);color:var(--bg)}
+.pdots{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:12px 0 8px}.pdots i{font-style:normal;height:42px;border-radius:99px;display:grid;place-items:center;background:light-dark(#e9e2f7,#2b2738);color:var(--mut);font-size:14px;font-weight:600}.pdots .on{background:var(--vio);color:var(--bg)}.gclock{font-size:52px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.big{font-size:32px;font-weight:700;line-height:1.15}.big small{font-size:15px;font-weight:500;color:var(--mut)}
 nav{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(528px,calc(100% - 24px));background:light-dark(#1a1822,#2b2738);border-radius:30px;padding:6px;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 14px 30px -10px rgba(26,24,34,.5)}
 nav button{color:#c9c3d6;font-size:13px;font-weight:500;height:58px;border-radius:24px;display:grid;justify-items:center;align-content:center;gap:1px;position:relative;transition:color .2s}nav [aria-current]{color:#1a1822;font-weight:600}nav .pill{position:absolute;top:6px;left:6px;width:calc((100% - 12px)/5);height:58px;border-radius:24px;background:#d9cff8;transition:transform .32s var(--ease)}nav button.live::after{content:'';position:absolute;top:8px;right:26%;width:8px;height:8px;border-radius:9px;background:#ff7fae}
@@ -63,6 +64,7 @@ nav button{color:#c9c3d6;font-size:13px;font-weight:500;height:58px;border-radiu
  <label class="morph"><span>วันนี้</span><input type="range" id="morph" min="0" max="100" value="0" aria-label="เลื่อนดูรูปร่างเป้าหมาย"><span>เป้าหมาย</span></label></div>
  <div class="plan" id="plan"></div>
  <div class="block"><div class="top"><h2 id="vh"></h2><span class="mut sm">เซ็ตสัปดาห์นี้</span></div><div id="vbars"></div></div>
+ <div class="block" id="post"></div>
  <div class="block"><div class="top"><h2 id="tmin"></h2><button class="link" id="hist">ดูประวัติ</button></div><div class="days" id="days"></div></div>
  <div class="block"><div class="top"><h2>อาหารวันนี้</h2><button class="link" data-go="food">บันทึกอาหาร</button></div><div class="two" id="hfood"></div></div>
 </section>
@@ -98,7 +100,7 @@ ol{margin:8px 0 18px;padding-left:22px}li{margin:6px 0}
  main{max-width:none;padding:0 0 0 112px;min-height:100vh}
  nav{left:16px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;grid-template-columns:1fr;grid-auto-rows:66px;border-radius:30px}nav button{height:66px}
  nav .pill{width:72px;height:66px;transform:translateY(calc(var(--n,0)*100%))!important}
- #home:not([hidden]){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:48px;padding-right:48px!important;min-height:100vh}
+ #home:not([hidden]){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:48px;padding-right:48px!important;min-height:100vh}
  #home .field{grid-row:1/-1;margin:0;border-radius:0 44px 44px 0;padding:36px 40px 32px;margin-left:-112px;padding-left:152px;position:sticky;top:0;height:100vh;min-height:680px;display:flex;flex-direction:column}
  .hero{flex:1;height:auto;margin:10px 0 0}.hero .stage{left:20%}.fig{left:0}.key{left:0}.fig .n{font-size:84px}.turn{right:0}#hday{font-size:32px}
  .plan{margin:36px 0 0;padding:28px}.block{padding:34px 0 0}#home .block:last-child{padding-bottom:48px}

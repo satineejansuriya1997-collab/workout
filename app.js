@@ -62,7 +62,7 @@ const typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName) && doc
 
 /* ---------- sums ---------- */
 function setsBy(from, to = Infinity) { const r = {}; for (const s of of('session')) if (s.at >= from && s.at < to) for (const x of s.ex) count(r, x.e, x.sets.length); return r; }
-function count(r, id, n) { const e = exOf(id); if (!e) return; r[e.m] = (r[e.m] || 0) + n; for (const m of e.sub) r[m] = (r[m] || 0) + n / 2; }
+function count(r, id, n) { const e = exOf(id); if (!e || e.mob) return; r[e.m] = (r[e.m] || 0) + n; for (const m of e.sub) r[m] = (r[m] || 0) + n / 2; }
 const sexOf = () => set().sex === 'm' ? 'm' : 'f', G = () => GOALS[sexOf()][set().shape] || GOALS[sexOf()].v, gk = () => sexOf() + set().shape;
 const V = () => Object.keys(G().focus), isF = m => m in G().focus;
 const mine = () => ({ ...(gk() === 'fv' ? set().targets : {}), ...set().tby?.[gk()] }), tgt = m => mine()[m] ?? G().focus[m] ?? G().rest?.[m] ?? MUS[m][2], last = () => of('measure').at(-1);
@@ -89,7 +89,7 @@ function build(mins, place, seed = 0) {
   const done = setsBy(+monday()), plan = [], n = Math.max(2, Math.floor((mins - 2) / 7)), used = new Set(), recent = of('session').at(-1)?.ex.map(x => x.e) || [];
   while (plan.length < n) {
     const need = Object.keys(MUS).filter(m => tgt(m) > 0).map(m => [m, (tgt(m) - (done[m] || 0)) / tgt(m) * (isF(m) ? 1 : .42)]).sort((a, b) => b[1] - a[1]); let pick;
-    for (const [m] of need) { const c = EX.filter(x => x.m === m && !used.has(x.id) && (place === 'gym' ? x.eq !== 'body' || !['lats', 'side', 'upback', 'rear', 'upchest'].includes(m) : x.home)); if (c.length) { c.sort((a, b) => recent.includes(a.id) - recent.includes(b.id)); pick = c[seed % Math.min(3, c.length)]; break; } }
+    for (const [m] of need) { const c = EX.filter(x => x.m === m && !x.post && !used.has(x.id) && (place === 'gym' ? x.eq !== 'body' || !['lats', 'side', 'upback', 'rear', 'upchest'].includes(m) : x.home)); if (c.length) { c.sort((a, b) => recent.includes(a.id) - recent.includes(b.id)); pick = c[seed % Math.min(3, c.length)]; break; } }
     if (!pick) break; used.add(pick.id); plan.push(pick.id); count(done, pick.id, 3);
   } return plan;
 }
@@ -110,6 +110,8 @@ function drawHome() {
   $('#tmin').textContent = tot ? `${tx('ฝึกไป')} ${tot >= 60 ? Math.floor(tot / 60) + tx(' ชม. ') : ''}${tot % 60 ? tot % 60 + tx(' นาที') : ''}` : tx('สัปดาห์นี้ยังไม่ได้ฝึก');
   $('#days').innerHTML = mins.map((v, i) => `<div class="${+addD(mon, i) === +now ? 'now' : ''}"><span class="c">${v ? `<i style="height:${Math.max(27, v / mx * 100)}%">${v}</i>` : ''}</span>${DN()[i]}</div>`).join('');
   $('#hfood').innerHTML = foodSum(now);
+  const dn = DN().map(x => x), pd = dn.map((_, i) => of('posture').some(x => +day0(x.at) === +addD(mon, i))), today = pd[(now.getDay() + 6) % 7];
+  $('#post').innerHTML = `<div class="top"><h2>${tx('ไหล่ตรง')}</h2><button class="link" data-act="postlist">${tx('ดูท่า')}</button></div><p class="mut sm">${tx('6 ท่า ราว 6 นาที ไม่ต้องใช้อุปกรณ์')}</p><div class="pdots">${pd.map((v, i) => `<i class="${v ? 'on' : ''}">${v ? ic('ok') : dn[i]}</i>`).join('')}</div><p class="mut sm" style="margin-bottom:12px">${tx('สัปดาห์นี้ทำแล้ว')} ${pd.filter(Boolean).length} ${tx('วัน เป้าอย่างน้อย 5 วัน')}</p><button class="btn ${today ? '' : 'l'} w" data-act="posture">${today ? tx('ทำอีกรอบ') : tx('เริ่มชุดไหล่ตรง')}</button>`;
 }
 const bar = (m, v) => `<button class="mb" data-mus="${m}"><span>${MUS[m][0]}</span><span class="t">${v ? `<i style="width:${Math.min(100, v / Math.max(1, tgt(m)) * 100)}%"></i>` : ''}</span><span>${fx(v)} / ${tgt(m)}</span></button>`;
 function drawFig() {
@@ -172,10 +174,10 @@ const sesRows = a => a.length ? a.map(s => `<button class="row" data-ses="${s.id
 /* ---------- moves ---------- */
 let q = '', fm = 'v', fe = '', pickFn = null;
 function listHTML() {
-  const t = q.trim().toLowerCase(), r = EX.filter(x => (!t || (x.th + x.en + x.thai + MUS[x.m][0] + EQ[x.eq]).toLowerCase().includes(t)) && (fm === 'all' || (fm === 'v' ? isF(x.m) : x.m === fm || x.sub.includes(fm))) && (!fe || x.eq === fe));
+  const t = q.trim().toLowerCase(), r = EX.filter(x => (!t || (x.th + x.en + x.thai + MUS[x.m][0] + EQ[x.eq]).toLowerCase().includes(t)) && (fm === 'all' || (fm === 'post' ? x.post : fm === 'v' ? isF(x.m) && !x.post : x.m === fm || x.sub.includes(fm))) && (!fe || x.eq === fe));
   return r.length ? r.map(x => `<div class="row"><button data-ex="${x.id}" style="flex:1;text-align:left"><b>${x.th}</b><small>${sub(x)}${EQ[x.eq]}</small></button><span class="tag ${isF(x.m) ? 'p' : ''}" style="flex:none">${MUS[x.m][0]}</span>${pickFn || L ? `<button class="ib" data-pick="${x.id}" aria-label="${tx('เพิ่ม')} ${x.th}">${ic('plus')}</button>` : ''}</div>`).join('') : `<p class="empty">${tx('ไม่พบท่าที่ตรงกัน ลองล้างตัวกรองหรือค้นด้วยชื่ออังกฤษ')}</p>`;
 }
-const filt = () => `<input type="search" class="q" value="${h(q)}" placeholder="${tx('ค้นชื่อท่า กล้ามเนื้อ หรืออุปกรณ์')}" aria-label="${tx('ค้นหาท่า')}" style="background:var(--card);margin-top:14px"><div class="chips">${[['v', tx('จุดเน้น')], ['all', tx('ทั้งหมด')], ...Object.keys(MUS).map(m => [m, MUS[m][0]])].map(([k, t]) => `<button data-fm="${k}" aria-pressed="${fm === k}">${t}</button>`).join('')}</div><div class="chips" style="margin-top:2px">${[['', tx('ทุกอุปกรณ์')], ...Object.entries(EQ)].map(([k, t]) => `<button data-fe="${k}" aria-pressed="${fe === k}">${t}</button>`).join('')}</div>`;
+const filt = () => `<input type="search" class="q" value="${h(q)}" placeholder="${tx('ค้นชื่อท่า กล้ามเนื้อ หรืออุปกรณ์')}" aria-label="${tx('ค้นหาท่า')}" style="background:var(--card);margin-top:14px"><div class="chips">${[['v', tx('จุดเน้น')], ['post', tx('ไหล่ตรง')], ['all', tx('ทั้งหมด')], ...Object.keys(MUS).map(m => [m, MUS[m][0]])].map(([k, t]) => `<button data-fm="${k}" aria-pressed="${fm === k}">${t}</button>`).join('')}</div><div class="chips" style="margin-top:2px">${[['', tx('ทุกอุปกรณ์')], ...Object.entries(EQ)].map(([k, t]) => `<button data-fe="${k}" aria-pressed="${fe === k}">${t}</button>`).join('')}</div>`;
 const drawMoves = () => { $('#moves').innerHTML = `<h1>${tx('คลังท่า')}</h1><div class="lib">${filt()}<div class="res">${listHTML()}</div></div>`; };
 const relib = () => $$('.lib').forEach(l => { const x = l.querySelectorAll('.chips')[0]?.scrollLeft; l.innerHTML = filt() + `<div class="res">${listHTML()}</div>`; l.querySelectorAll('.chips')[0].scrollLeft = x; });
 function exSheet(id) {
@@ -273,7 +275,7 @@ async function scan(file) {
 /* ---------- sheets, toast, moves between screens ---------- */
 const dlg = $('#dlg');
 function sheet(t, html) { dlg.innerHTML = `<div class="sh"><div class="top"><h2>${t}</h2><button class="ib" data-act="close" aria-label="${tx('ปิด')}">${ic('x')}</button></div>${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; mount(); }
-const shut = () => dlg.open && dlg.close(); dlg.addEventListener('close', () => { if (body && dlg.contains(body.canvas)) body.canvas.remove(); dlg.innerHTML = ''; pickFn = null; mount(); });
+const shut = () => dlg.open && dlg.close(); dlg.addEventListener('close', () => { if (body && dlg.contains(body.canvas)) body.canvas.remove(); gstop(); dlg.innerHTML = ''; pickFn = null; mount(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) shut(); });
 let tt; function toast(t, undo) { const x = $('#toast'); (dlg.open ? dlg : document.body).append(x); x.innerHTML = `<span>${h(t)}</span>${undo ? `<button>${tx('เลิกทำ')}</button>` : '<span style="width:2px"></span>'}`; x.hidden = false; if (undo) x.querySelector('button').onclick = () => { undo(); x.hidden = true; draw(); }; clearTimeout(tt); tt = setTimeout(() => { x.hidden = true; document.body.append(x); }, undo ? 6000 : 3200); }
 dlg.addEventListener('close', () => document.body.append($('#toast')));
@@ -282,6 +284,32 @@ function go(t) { if (!TABS.includes(t)) t = 'home'; const ch = t !== tab; tab = 
 function draw() {
   if ((set().lang || 'th') !== lang) setLang(set().lang); TABS.forEach((t, i) => { $('#' + t).hidden = t !== tab; const b = $(`nav [data-go=${t}]`); t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); if (t === tab) $('nav .pill').style.cssText = `--n:${i};transform:translateX(${i * 100}%)`; }); ({ home: drawHome, train: drawTrain, moves: drawMoves, shape: drawShape, food: drawFood })[tab](); keepL(); mount(); }
 function preview() { const s = set(), ids = build(s.mins, s.place, seed); sheet(`${tx('ชุด')} ${s.mins} ${tx('นาที')}`, `<p class="mut sm">${tx('เลือกจากจุดเน้นของ')}${G().name}${tx('ที่ยังขาดเซ็ตมากที่สุดสัปดาห์นี้ ท่าละ 3 เซ็ต')}</p>${ids.map(i => { const x = exOf(i); return `<button class="row" data-ex="${i}"><span><b>${x.th}</b><small>${sub(x)}3 × ${x.reps}</small></span><span class="tag ${isF(x.m) ? 'p' : ''}" style="flex:none">${MUS[x.m][0]}</span></button>`; }).join('')}<button class="btn k w" style="margin-top:18px" data-act="startplan">${tx('เริ่มฝึก')}</button><button class="btn w" style="margin-top:8px" data-act="shuffle">${tx('เปลี่ยนชุดท่า')}</button>`); }
+/* ---------- straight shoulders: a guided set ---------- */
+let G6 = null, gt = 0, ac = null, lock = null;
+const beep = f => { try { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.12, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .35); o.start(); o.stop(ac.currentTime + .36); } catch { } };
+function posture() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { } navigator.wakeLock?.request('screen').then(l => { if (G6) lock = l; else l.release(); }).catch(() => { });
+  G6 = { list: EX.filter(x => x.post), i: 0, ready: true, left: 8, on: true, end: Date.now() + 8000 };
+  sheet(tx('ไหล่ตรง'), `<div class="mini" id="gm" data-p="{}"></div><p class="mut sm" id="gi"></p><h2 id="gn" style="font-size:24px"></h2><div id="gc" class="gclock" role="timer"></div><div class="bar"><i id="gb"></i></div><ol id="gh" style="margin-bottom:12px"></ol><div class="two"><button class="btn" data-act="gpause" id="gp"></button><button class="btn k" data-act="gnext" id="gx"></button></div><p class="mut sm" style="margin-top:14px">${tx('หยุดทันทีถ้าปวดแปลบ ชา หรือร้าวลงแขน')}</p>`);
+  gshow(); clearInterval(gt); gt = setInterval(gtick, 200);
+}
+function gshow() {
+  const x = G6.list[G6.i], p = { [x.m]: [x.m === 'chest' ? PINK : VIO, 1] }; x.sub.forEach(m => p[m] = [x.m === 'chest' ? PINK : VIO, .4]);
+  const m = $('#gm'); m.dataset.p = JSON.stringify(p); m.dataset.back = MUS[x.m][3]; mount();
+  $('#gn').textContent = x.th; $('#gi').textContent = `${tx('ท่าที่')} ${G6.i + 1} / ${G6.list.length}`; $('#gh').innerHTML = x.how.map(q => `<li>${q}</li>`).join('');
+  $('#gx').textContent = G6.i === G6.list.length - 1 ? tx('เสร็จสิ้น') : tx('ท่าถัดไป'); gtick();
+}
+function gtick() {
+  if (!G6 || !$('#gc')) return; if (G6.on) G6.left = Math.max(0, (G6.end - Date.now()) / 1000); const x = G6.list[G6.i], len = G6.ready ? 8 : x.post;
+  $('#gc').textContent = (G6.ready ? tx('เตรียม') + ' ' : '') + mmss(Math.ceil(G6.left)); $('#gb').style.width = (G6.ready ? 0 : (1 - G6.left / len) * 100) + '%'; $('#gp').textContent = G6.on ? tx('หยุดพัก') : tx('ทำต่อ');
+  if (G6.on && G6.left <= 0) { if (G6.ready) { G6.ready = false; G6.left = x.post; G6.end = Date.now() + x.post * 1000; beep(880); } else gnext(); }
+}
+function gnext() {
+  if (!G6) return; beep(620); if (G6.i === G6.list.length - 1) { save({ id: uid(), kind: 'posture', at: Date.now() }); shut(); draw(); return toast(tx('ไหล่ตรง ทำครบแล้ว')); }
+  G6.i++; G6.ready = true; G6.on = true; G6.left = 8; G6.end = Date.now() + 8000; gshow();
+}
+const gstop = () => { G6 = null; clearInterval(gt); lock?.release?.().catch(() => { }); lock = null; };
+
 /* ---------- own website: backup and restore ---------- */
 const WEB = !window.appHost;
 async function backup() {
@@ -292,7 +320,7 @@ async function backup() {
 async function restore(file) {
   try {
     const j = JSON.parse(await file.text()); if (j.app !== 'my-workout' || typeof j.items !== 'object') throw 0; let n = 0;
-    for (const [id, o] of Object.entries(j.items)) if (/^[\w-]{1,60}$/.test(id) && ['settings', 'session', 'measure', 'food', 'routine'].includes(o?.kind) && (o.kind === 'settings' || Number.isFinite(o.at)) && (!['session', 'routine'].includes(o.kind) || Array.isArray(o.ex))) { items[id] = { ...o, id }; n++; }
+    for (const [id, o] of Object.entries(j.items)) if (/^[\w-]{1,60}$/.test(id) && ['settings', 'session', 'measure', 'food', 'routine', 'posture'].includes(o?.kind) && (o.kind === 'settings' || Number.isFinite(o.at)) && (!['session', 'routine'].includes(o.kind) || Array.isArray(o.ex))) { items[id] = { ...o, id }; n++; }
     if (!n) throw 0; keep(); shut(); draw(); toast(tx('นำเข้าข้อมูลแล้ว'));
   } catch { toast(tx('ไฟล์นี้ไม่ใช่ข้อมูลสำรองของแอป')); }
 }
@@ -303,7 +331,7 @@ const opts = () => Object.entries(GOALS[P.sex]).map(([k, g]) => `<button class="
 function choose() { const s = set(); P = { sex: sexOf(), shape: s.shape }; sheet(tx('อยากได้หุ่นแบบไหน'), `<div class="pick lite" role="group" aria-label="${tx('เพศของหุ่น')}" style="margin:4px 0 12px">${[['f', tx('ผู้หญิง')], ['m', tx('ผู้ชาย')]].map(([k, t]) => `<button data-psex="${k}" aria-pressed="${k === P.sex}">${t}</button>`).join('')}</div><div class="bodypick" id="pickbody"></div><div class="opts" id="opts" role="radiogroup" aria-label="${tx('หุ่นเป้าหมาย')}">${opts()}</div><p class="mut sm" style="margin:12px 0">${tx('ภาพเป็นแบบจำลองทิศทางที่ฝึกไป รูปร่างจริงขึ้นกับโครงกระดูกและพันธุกรรมของแต่ละคน')}</p><button class="btn l w" style="position:sticky;bottom:12px;box-shadow:0 10px 24px -8px rgba(26,24,34,.5)" data-act="usebody">${tx('ใช้หุ่นนี้')}</button>`); }
 const settings = () => { const s = set(); D = { ...D, s1: s.height ?? '', s2: s.protein ?? '', s3: s.kcal ?? '', s4: s.rest }; sheet(tx('ตั้งค่า'), `<div class="pick lite" role="group" aria-label="Language" style="margin:4px 0 0">${[['th', '\u0e44\u0e17\u0e22'], ['en', 'English']].map(([k, n]) => `<button data-lang="${k}" aria-pressed="${k === lang}">${n}</button>`).join('')}</div><div class="g2">${fld('s1', tx('ส่วนสูง ซม.'))}${fld('s4', tx('เวลาพัก วินาที'))}${fld('s2', tx('เป้าโปรตีน กรัม'), `inputmode="decimal" placeholder="${weight() ? Math.round(weight() * 1.6) : ''}"`)}${fld('s3', tx('เป้าพลังงาน kcal'))}</div><p class="mut sm" style="margin-bottom:16px">${tx('ถ้าเว้นเป้าโปรตีนว่าง แอปใช้ 1.6 กรัมต่อน้ำหนักตัว 1 กก. เป้าพลังงานควรตั้งเองตามที่เหมาะกับคุณ')}</p><button class="btn l w" data-act="choose" style="margin-bottom:8px">${tx('เปลี่ยนเพศและหุ่นเป้าหมาย')}</button><button class="btn k w" data-act="saveS">${tx('บันทึกการตั้งค่า')}</button><p class="mut sm" style="margin-top:14px">${col ? (syncErr ? tx('บันทึกขึ้นบัญชีไม่สำเร็จ แอปจะลองใหม่เอง') : tx('ข้อมูลเก็บไว้กับบัญชีของคุณ เปิดเครื่องอื่นก็เห็น')) : tx('ตอนนี้ข้อมูลเก็บไว้ในเครื่องนี้เท่านั้น')}</p>${WEB ? `<button class="btn w" style="margin-top:10px" data-act="aisetup">${tx('ตั้งค่า AI อาหาร')}</button><div class="two" style="margin-top:10px"><button class="btn" data-act="backup">${tx('สำรองข้อมูล')}</button><label class="btn" style="cursor:pointer">${tx('นำเข้าข้อมูล')}<input type="file" id="restore" accept=".json,application/json" hidden></label></div>` : ''}`); };
 const ACT = {
-  close: shut, choose, backup, aisetup: aiSheet, savekey: saveKey, guess, dropkey() { gkey = ''; gmodels = []; LS.set('v1.gkey', ''); LS.set('v1.gmodels', []); shut(); draw(); toast(tx('ลบคีย์แล้ว')); }, usebody() { setS({ sex: P.sex, shape: P.shape, chosen: 1 }); seed = 0; morph = 0; $('#morph').value = 0; shut(); draw(); toast(`${tx('ตั้งเป้าเป็น')}${G().name}${tx('แล้ว')}`); }, preview, settings, measure: measureSheet, turn, finish, food: () => { foodSheet(); }, blank() { ACT.add(); },
+  close: shut, posture, gnext, gpause() { G6.on = !G6.on; if (G6.on) G6.end = Date.now() + G6.left * 1000; gtick(); }, postlist() { fm = 'post'; fe = ''; q = ''; go('moves'); }, choose, backup, aisetup: aiSheet, savekey: saveKey, guess, dropkey() { gkey = ''; gmodels = []; LS.set('v1.gkey', ''); LS.set('v1.gmodels', []); shut(); draw(); toast(tx('ลบคีย์แล้ว')); }, usebody() { setS({ sex: P.sex, shape: P.shape, chosen: 1 }); seed = 0; morph = 0; $('#morph').value = 0; shut(); draw(); toast(`${tx('ตั้งเป้าเป็น')}${G().name}${tx('แล้ว')}`); }, preview, settings, measure: measureSheet, turn, finish, food: () => { foodSheet(); }, blank() { ACT.add(); },
   shuffle() { seed++; preview(); if (tab === 'home') drawPlan(); }, startplan() { const s = set(), ids = build(s.mins, s.place, seed); shut(); start(ids, `${G().name} ${s.mins} ${tx('นาที')}`); },
   add() { pickFn = true; sheet(tx('เพิ่มท่า'), `<div class="lib">${filt()}<div class="res">${listHTML()}</div></div>`); },
   cancel() { const o = L; L = null; restEnd = 0; $('#rest').hidden = true; keepL(); draw(); toast(tx('ยกเลิกการฝึกแล้ว'), () => { L = o; keepL(); }); },
