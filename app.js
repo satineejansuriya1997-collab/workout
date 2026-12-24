@@ -385,5 +385,10 @@ setLang(set().lang); restLen = set().rest; go(location.hash.slice(1) || 'home');
 setTimeout(() => { if (!set().chosen && tab === 'home' && !dlg.open && !L) choose(); }, window.appHost?.use ? 3500 : 1200);
 
 // works offline once it has been opened
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator && isSecureContext) {
+  // a new version takes over by itself: reload once, and look for one each time the app comes back to the front
+  const had = !!navigator.serviceWorker.controller; let done = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); })).catch(() => { });
+}
 navigator.storage?.persist?.();
