@@ -174,7 +174,7 @@ const sesRows = a => a.length ? a.map(s => `<button class="row" data-ses="${s.id
 /* ---------- moves ---------- */
 let q = '', fm = 'v', fe = '', pickFn = null;
 function listHTML() {
-  const t = q.trim().toLowerCase(), r = EX.filter(x => (!t || (x.th + x.en + x.thai + MUS[x.m][0] + EQ[x.eq]).toLowerCase().includes(t)) && (fm === 'all' || (fm === 'post' ? x.post : fm === 'v' ? isF(x.m) && !x.post : x.m === fm || x.sub.includes(fm))) && (!fe || x.eq === fe));
+  const t = q.trim().toLowerCase(), r = EX.filter(x => (!t || (x.th + x.en + x.thai + MUS[x.m][0] + EQ[x.eq]).toLowerCase().includes(t)) && (t || fm === 'all' || (fm === 'post' ? x.post : fm === 'v' ? isF(x.m) && !x.post : x.m === fm || x.sub.includes(fm))) && (!fe || x.eq === fe));
   const rec = !t && !pickFn && !L ? recentEx() : [];
   const row = x => `<div class="row">${musPic(x)}<button data-ex="${x.id}" style="flex:1;text-align:left"><b>${x.th}</b><small>${sub(x)}${EQ[x.eq]}</small></button><span class="tag ${isF(x.m) ? 'p' : ''}" style="flex:none">${MUS[x.m][0]}</span>${pickFn || L ? `<button class="ib" data-pick="${x.id}" aria-label="${tx('เพิ่ม')} ${x.th}">${ic('plus')}</button>` : ''}</div>`;
   return (rec.length ? `<h2 style="margin:18px 0 0;font-size:17px">${tx('ใช้ล่าสุด')}</h2>${rec.map(row).join('')}<h2 style="margin:22px 0 0;font-size:17px">${tx('ท่าทั้งหมด')}</h2>` : '') + (r.length ? r.map(row).join('') : `<p class="empty">${tx('ไม่พบท่าที่ตรงกัน ลองล้างตัวกรองหรือค้นด้วยชื่ออังกฤษ')}</p>`);
